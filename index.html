@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>PET BATTLE</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; touch-action: none; }
+body {
+  background: #000;
+  color: #fff;
+  font-family: 'Courier New', monospace;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  overflow: hidden;
+  user-select: none;
+}
+#game-container {
+  width: 100vw;
+  height: 100vh;
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+#screen-select {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  background: #000;
+  padding: 16px;
+}
+.screen-title {
+  font-size: 22px;
+  color: #ffff00;
+  text-shadow: 2px 2px 0 #ff8800;
+  margin-bottom: 6px;
+  letter-spacing: 2px;
+  text-align: center;
+}
+.screen-subtitle {
+  font-size: 11px;
+  color: #aaa;
+  margin-bottom: 18px;
+  text-align: center;
+}
+.chars-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 340px;
+}
+.char-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  background: #111;
+  border: 3px solid #333;
+  border-radius: 12px;
+  padding: 10px;
+  width: 90px;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+.char-card:active, .char-card.selected {
+  border-color: #ffff00;
+  background: #221;
+  transform: scale(1.07);
+  box-shadow: 0 0 12px #ffff0077;
+}
+.char-card img {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #555;
+  background: #222;
+}
+.char-card span {
+  margin-top: 6px;
+  font-size: 10px;
+  color: #fff;
+  text-align: center;
+}
+.char-card .char-attack-hint {
+  font-size: 8px;
+  color: #aaa;
+  text-align: center;
+  margin-top: 2px;
+}
+
+#screen-battle {
+  display: none;
+  flex-direction: column;
+  height: 100vh;
+  background: #000;
+}
+#hud {
+  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #111;
+  border-bottom: 2px solid #333;
+  flex-shrink: 0;
+}
+.hud-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 42%;
+}
+.hud-label {
+  font-size: 9px;
+  color: #aaa;
+  margin-bottom: 2px;
+}
+.hud-name {
+  font-size: 11px;
+  font-weight: bold;
+  color: #fff;
+  margin-bottom: 3px;
+}
+.hp-bar-bg {
+  width: 100%;
+  height: 10px;
+  background: #333;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.hp-bar {
+  height: 100%;
+  border-radius: 5px;
+  transition: width 0.3s;
+}
+#player-hp-bar { background: linear-gradient(90deg, #ff4444, #ff8800); }
+#enemy-hp-bar { background: linear-gradient(90deg, #44ff88, #00aaff); }
+.hp-text {
+  font-size: 9px;
+  color: #fff;
+  margin-top: 2px;
+}
+.hud-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+#score-display {
+  font-size: 10px;
+  color: #ffff00;
+}
+#btn-restart {
+  font-size: 9px;
+  background: #333;
+  color: #fff;
+  border: 1px solid #666;
+  border-radius: 4px;
+  padding: 3px 7px;
+  cursor: pointer;
+  font-family: 'Courier New', monospace;
+}
+#btn-restart:active { background: #555; }
+
+#battle-area {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+}
+#battle-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#bottom-ui {
+  flex-shrink: 0;
+  background: #111;
+  border-top: 2px solid #333;
+  padding: 6px 10px;
+}
+#action-box {
+  background: #000;
+  border: 2px solid #fff;
+  border-radius: 4px;
+  padding: 4px 8px;
+  min-height: 36px;
+  margin-bottom: 6px;
+  font-size: 10px;
+  color: #fff;
+  display: flex;
+  align-items: center;
+}
+#controls-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+#joystick-area {
+  position: relative;
+  width: 100px;
+  height: 100px;
+}
+#joystick-base {
+  position: absolute;
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #2a2a2a, #111);
+  border: 2px solid #444;
+  top: 5px; left: 5px;
+}
+#joystick-knob {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #888, #444);
+  border: 2px solid #aaa;
+  top: 30px; left: 30px;
+  transition: transform 0.05s;
+  box-shadow: 0 2px 6px #0008;
+}
+#attack-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-end;
+}
+.atk-btn {
+  width: 70px;
+  height: 32px;
+  border-radius: 6px;
+  border: 2px solid #fff;
+  background: #222;
+  color: #fff;
+  font-family: 'Courier New', monospace;
+  font-size: 10px;
+  cursor: pointer;
+  transition: all 0.1s;
+}
+.atk-btn:active { background: #555; transform: scale(0.96); }
+#btn-special {
+  background: linear-gradient(135deg, #440066, #aa0044);
+  border-color: #ff44aa;
+  color: #ffaaff;
+  font-weight: bold;
+}
+
+#overlay {
+  display: none;
+  position: absolute;
+  top: 0; left: 0; width: 100%; height: 100%;
+  background: #000c;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+#overlay.active { display: flex; }
+#overlay-title {
+  font-size: 32px;
+  font-weight: bold;
+  margin-bottom: 12px;
+  text-shadow: 0 0 20px currentColor;
+}
+#overlay-sub {
+  font-size: 13px;
+  color: #aaa;
+  margin-bottom: 20px;
+  text-align: center;
+  padding: 0 20px;
+}
+#btn-overlay-restart {
+  padding: 10px 28px;
+  font-size: 14px;
+  font-family: 'Courier New', monospace;
+  background: #fff;
+  color: #000;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.flash-red { animation: flashRed 0.3s; }
+@keyframes flashRed {
+  0%,100%{background:#000}
+  50%{background:#330000}
+}
+.flash-white { animation: flashWhite 0.2s; }
+@keyframes flashWhite {
+  0%,100%{opacity:1}
+  50%{opacity:0.3}
+}
+</style>
+</head>
+<body>
+<audio id="bg-music" src="Music.mp3" loop></audio>
+<div id="game-container">
+
+<!-- SELECT SCREEN -->
+<div id="screen-select">
+  <div class="screen-title">⚔️ PET BATTLE</div>
+  <div class="screen-subtitle" id="select-instruction">Оберіть ГЕРОЯ</div>
+  <div class="chars-grid" id="chars-grid"></div>
+</div>
+
+<!-- BATTLE SCREEN -->
+<div id="screen-battle">
+  <div id="hud">
+    <div class="hud-side">
+      <div class="hud-label">ГЕРОЙ</div>
+      <div class="hud-name" id="player-name">-</div>
+      <div class="hp-bar-bg"><div class="hp-bar" id="player-hp-bar" style="width:100%"></div></div>
+      <div class="hp-text" id="player-hp-text">100/100</div>
+    </div>
+    <div class="hud-center">
+      <div id="score-display">⭐ 0</div>
+      <button id="btn-restart">↩ Меню</button>
+    </div>
+    <div class="hud-side">
+      <div class="hud-label">ВОРОГ</div>
+      <div class="hud-name" id="enemy-name">-</div>
+      <div class="hp-bar-bg"><div class="hp-bar" id="enemy-hp-bar" style="width:100%"></div></div>
+      <div class="hp-text" id="enemy-hp-text">100/100</div>
+    </div>
+  </div>
+  <div id="battle-area">
+    <canvas id="battle-canvas"></canvas>
+    <div id="overlay">
+      <div id="overlay-title"></div>
+      <div id="overlay-sub"></div>
+      <button id="btn-overlay-restart">ЗНОВУ</button>
+    </div>
+  </div>
+  <div id="bottom-ui">
+    <div id="action-box">Уникай атак ворога!</div>
+    <div id="controls-row">
+      <div id="joystick-area">
+        <div id="joystick-base"></div>
+        <div id="joystick-knob"></div>
+      </div>
+      <div id="attack-buttons">
+        <button class="atk-btn" id="btn-attack">⚔️ Атака</button>
+        <button class="atk-btn" id="btn-special">✨ Спецатака</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<script>
+// ========== CHARACTERS ==========
+const CHARS = [
+  {
+    id: 'tito', name: 'Tito', img: 'Tito.png',
+    attacks: ['🍦 Морозиво', '🦴 Кісточка'],
+    color: '#ffaa44',
+    spawnAttack(gs){ spawnProjectile(gs, gs.enemy, 'tito_ice', gs.enemy.x, gs.enemy.y); },
+    spawnSpecial(gs){ for(let i=0;i<3;i++) setTimeout(()=>spawnProjectile(gs,gs.enemy,'tito_bone',gs.enemy.x,gs.enemy.y),i*180); }
+  },
+  {
+    id: 'smartik', name: 'Smartik', img: 'Smartik.png',
+    attacks: ['🧀 Сир', '🥩 Паштет'],
+    color: '#ffff66',
+    spawnAttack(gs){ spawnProjectile(gs, gs.enemy, 'smartik_cheese', gs.enemy.x, gs.enemy.y); },
+    spawnSpecial(gs){ spawnWave(gs, gs.enemy, 'smartik_pate'); }
+  },
+  {
+    id: 'junior', name: 'Junior', img: 'Junior.png',
+    attacks: ['🐾 Корм'],
+    color: '#88ffaa',
+    spawnAttack(gs){ spawnRain(gs, gs.enemy, 'junior_food'); },
+    spawnSpecial(gs){ for(let i=0;i<5;i++) setTimeout(()=>spawnProjectile(gs,gs.enemy,'junior_food',gs.enemy.x,gs.enemy.y),i*120); }
+  },
+  {
+    id: 'fil', name: 'Fil', img: 'Fil.png',
+    attacks: ['🐾 Корм'],
+    color: '#44aaff',
+    spawnAttack(gs){ spawnProjectile(gs, gs.enemy, 'fil_food', gs.enemy.x, gs.enemy.y); },
+    spawnSpecial(gs){ spawnSpiral(gs, gs.enemy, 'fil_food'); }
+  },
+  {
+    id: 'milka', name: 'Milka', img: 'Milka.png',
+    attacks: ['⚽ Кульки'],
+    color: '#ff88ff',
+    spawnAttack(gs){ spawnBouncingBall(gs, gs.enemy); },
+    spawnSpecial(gs){ for(let i=0;i<4;i++) setTimeout(()=>spawnBouncingBall(gs,gs.enemy),i*200); }
+  }
+];
+
+// ========== AUDIO ==========
+const AC = new (window.AudioContext||window.webkitAudioContext)();
+function beep(freq,dur,type='square',vol=0.15){
+  try{
+    const o=AC.createOscillator(), g=AC.createGain();
+    o.connect(g); g.connect(AC.destination);
+    o.type=type; o.frequency.value=freq;
+    g.gain.setValueAtTime(vol,AC.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+dur);
+    o.start(); o.stop(AC.currentTime+dur);
+  }catch(e){}
+}
+function sndMove(){ beep(220,0.05,'sine',0.04); }
+function sndAttack(){ beep(440,0.1,'square',0.12); beep(660,0.08,'square',0.08); }
+function sndSpecial(){ [330,440,550,660].forEach((f,i)=>setTimeout(()=>beep(f,0.12,'sawtooth',0.1),i*60)); }
+function sndHit(){ beep(150,0.15,'sawtooth',0.18); }
+function sndEnemyAtk(){ beep(280,0.08,'triangle',0.1); }
+function sndWin(){ [523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,0.25,'sine',0.15),i*150)); }
+function sndLose(){ [440,330,220,110].forEach((f,i)=>setTimeout(()=>beep(f,0.3,'sawtooth',0.15),i*200)); }
+function resumeAudio(){ if(AC.state==='suspended') AC.resume(); }
+function playMusic() {
+  const music = document.getElementById('bg-music');
+  music.currentTime = 0; // Грати з початку
+  music.play().catch(e => console.log("Музика чекає на клік"));
+}
+
+function stopMusic() {
+  const music = document.getElementById('bg-music');
+  music.pause();
+}
+
+// ========== STATE ==========
+let gs = null; // game state
+let selectedHeroIdx = null;
+let animFrame = null;
+let moveInterval = null;
+
+// ========== SELECT SCREEN ==========
+const screenSelect = document.getElementById('screen-select');
+const screenBattle = document.getElementById('screen-battle');
+const selectInstruction = document.getElementById('select-instruction');
+const charsGrid = document.getElementById('chars-grid');
+
+function buildSelectScreen(phase){
+  charsGrid.innerHTML='';
+  CHARS.forEach((c,i)=>{
+    if(phase==='enemy' && i===selectedHeroIdx) return;
+    const card = document.createElement('div');
+    card.className='char-card';
+    card.innerHTML=`<img src="${c.img}" onerror="this.style.background='${c.color}';this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2260%22 height=%2260%22><circle cx=%2230%22 cy=%2230%22 r=%2228%22 fill=%22${encodeURIComponent(c.color)}%22/><text x=%2230%22 y=%2236%22 text-anchor=%22middle%22 font-size=%2220%22>${c.name[0]}</text></svg>'">
+      <span>${c.name}</span>
+      <span class="char-attack-hint">${c.attacks.join(', ')}</span>`;
+    card.onclick=()=>{
+      resumeAudio();
+      if(phase==='hero'){
+        selectedHeroIdx=i;
+        selectInstruction.textContent='Оберіть ВОРОГА';
+        buildSelectScreen('enemy');
+      } else {
+        startBattle(selectedHeroIdx, i);
+      }
+    };
+    charsGrid.appendChild(card);
+  });
+}
+buildSelectScreen('hero');
+
+// ========== CANVAS ==========
+const canvas = document.getElementById('battle-canvas');
+const ctx = canvas.getContext('2d');
+
+function resizeCanvas(){
+  const area = document.getElementById('battle-area');
+  canvas.width = area.clientWidth;
+  canvas.height = area.clientHeight;
+  if(gs){
+    gs.bw = canvas.width;
+    gs.bh = canvas.height;
+    // Keep player in bounds
+    gs.player.x = Math.min(Math.max(gs.player.x, gs.player.r), gs.bw-gs.player.r);
+    gs.player.y = Math.min(Math.max(gs.player.y, gs.player.r), gs.bh-gs.player.r);
+  }
+}
+window.addEventListener('resize', resizeCanvas);
+
+// ========== IMAGES CACHE ==========
+const imgCache = {};
+function getImg(src){
+  if(!imgCache[src]){
+    const im = new Image();
+    im.src = src;
+    imgCache[src] = im;
+  }
+  return imgCache[src];
+}
+
+// ========== PROJECTILE FACTORIES ==========
+function angle(x1,y1,x2,y2){ return Math.atan2(y2-y1,x2-x1); }
+function rnd(a,b){ return a+Math.random()*(b-a); }
+
+function spawnProjectile(gs, owner, type, ox, oy){
+  const px = gs.player.x, py = gs.player.y;
+  const a = angle(ox,oy,px,py);
+  const speed = 2.5 + gs.difficulty*0.5;
+  const r = 12;
+  const emojis = {
+    tito_ice:'🍦', tito_bone:'🦴',
+    smartik_cheese:'🧀', smartik_pate:'🥩',
+    junior_food:'🐾', fil_food:'🐾',
+    milka_ball:'⚽'
+  };
+  gs.projectiles.push({
+    x:ox, y:oy, vx:Math.cos(a)*speed, vy:Math.sin(a)*speed,
+    r, type, emoji: emojis[type]||'●',
+    color: owner.color, lifetime:220
+  });
+  sndEnemyAtk();
+}
+
+function spawnWave(gs, owner, type){
+  const n=5;
+  const base = angle(owner.x, owner.y, gs.player.x, gs.player.y);
+  const speed = 2.5+gs.difficulty*0.4;
+  for(let i=0;i<n;i++){
+    const a = base + (i-(n-1)/2)*0.35;
+    gs.projectiles.push({
+      x:owner.x, y:owner.y,
+      vx:Math.cos(a)*speed, vy:Math.sin(a)*speed,
+      r:11, type, emoji:'🥩', color:owner.color, lifetime:200
+    });
+  }
+  sndEnemyAtk();
+}
+
+function spawnRain(gs, owner, type){
+  const bw = gs.bw;
+  for(let i=0;i<4;i++){
+    setTimeout(()=>{
+      const x = rnd(20, bw-20);
+      gs.projectiles.push({
+        x, y:-20, vx:0, vy:2.5+gs.difficulty*0.4,
+        r:12, type, emoji:'🐾', color:owner.color, lifetime:250
+      });
+    }, i*100);
+  }
+  sndEnemyAtk();
+}
+
+function spawnSpiral(gs, owner, type){
+  let count=0;
+  const total=8;
+  const id=setInterval(()=>{
+    if(!gs.running||count>=total){ clearInterval(id); return; }
+    const a = (count/total)*Math.PI*2;
+    const speed=2.8+gs.difficulty*0.3;
+    gs.projectiles.push({
+      x:owner.x, y:owner.y,
+      vx:Math.cos(a)*speed, vy:Math.sin(a)*speed,
+      r:11, type, emoji:'🐾', color:owner.color, lifetime:200
+    });
+    count++;
+  },80);
+  sndEnemyAtk();
+}
+
+function spawnBouncingBall(gs, owner){
+  const a = angle(owner.x, owner.y, gs.player.x, gs.player.y)+rnd(-0.4,0.4);
+  const speed = 3+gs.difficulty*0.5;
+  gs.projectiles.push({
+    x:owner.x, y:owner.y,
+    vx:Math.cos(a)*speed, vy:Math.sin(a)*speed,
+    r:13, type:'milka_ball', emoji:'⚽',
+    color:'#ff88ff', bounces:4, lifetime:350
+  });
+  sndEnemyAtk();
+}
+
+// ========== PLAYER ATTACKS ==========
+function spawnPlayerAttack(gs, isSpecial){
+  const hero = CHARS[gs.heroIdx];
+  const ex = gs.enemy.x, ey = gs.enemy.y;
+  const px = gs.player.x, py = gs.player.y;
+  const a = angle(px,py,ex,ey);
+  const speed=5;
+  const colors=['#ffff44','#ff8800','#ff4488','#44ffff'];
+  if(!isSpecial){
+    gs.playerBullets.push({
+      x:px,y:py,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,
+      r:10,color:hero.color,emoji:'⚡',lifetime:120,dmg:8
+    });
+    sndAttack();
+  } else {
+    const n=5;
+    for(let i=0;i<n;i++){
+      const aa=a+(i-(n-1)/2)*0.25;
+      gs.playerBullets.push({
+        x:px,y:py,vx:Math.cos(aa)*speed,vy:Math.sin(aa)*speed,
+        r:12,color:colors[i%colors.length],emoji:'💥',lifetime:100,dmg:15
+      });
+    }
+    sndSpecial();
+  }
+}
+
+// ========== START BATTLE ==========
+function startBattle(heroIdx, enemyIdx){
+  screenSelect.style.display='none';
+  screenBattle.style.display='flex';
+  resizeCanvas();
+  playMusic();
+
+  const hero = CHARS[heroIdx];
+  const enemy = CHARS[enemyIdx];
+
+  document.getElementById('player-name').textContent = hero.name;
+  document.getElementById('enemy-name').textContent = enemy.name;
+
+  gs = {
+    heroIdx, enemyIdx,
+    running: true,
+    gameOver: false,
+    bw: canvas.width,
+    bh: canvas.height,
+    score: 0,
+    difficulty: 0,
+    diffTimer: 0,
+
+    player: {
+      x: canvas.width/2,
+      y: canvas.height*0.7,
+      r: 20,
+      hp: 100, maxHp: 100,
+      color: hero.color,
+      img: hero.img,
+      invincible: 0,
+      flashTimer: 0
+    },
+    enemy: {
+      x: canvas.width/2,
+      y: canvas.height*0.2,
+      r: 28,
+      hp: 200, maxHp: 200,
+      color: enemy.color,
+      img: enemy.img,
+      floatT: 0,
+      hitFlash: 0
+    },
+
+    projectiles: [],
+    playerBullets: [],
+
+    attackTimer: 0,
+    attackInterval: 120,
+    attackPhase: 0,
+    effects: [],
+
+    joystick: { dx:0, dy:0, active:false },
+    particles: []
+  };
+
+  updateHUD();
+  document.getElementById('overlay').classList.remove('active');
+  document.getElementById('action-box').textContent = `Атакуй ${enemy.name}!`;
+
+  if(animFrame) cancelAnimationFrame(animFrame);
+  gameLoop();
+}
+
+// ========== HUD ==========
+function updateHUD(){
+  const p=gs.player, e=gs.enemy;
+  document.getElementById('player-hp-bar').style.width=(p.hp/p.maxHp*100)+'%';
+  document.getElementById('player-hp-text').textContent=`${Math.max(0,Math.ceil(p.hp))}/${p.maxHp}`;
+  document.getElementById('enemy-hp-bar').style.width=(Math.max(0,e.hp)/e.maxHp*100)+'%';
+  document.getElementById('enemy-hp-text').textContent=`${Math.max(0,Math.ceil(e.hp))}/${e.maxHp}`;
+  document.getElementById('score-display').textContent=`⭐ ${gs.score}`;
+}
+
+// ========== PARTICLES ==========
+function spawnParticles(x,y,color,n=8){
+  for(let i=0;i<n;i++){
+    const a=Math.random()*Math.PI*2;
+    const speed=rnd(1,4);
+    gs.particles.push({
+      x,y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,
+      r:rnd(3,7),color,life:40,maxLife:40
+    });
+  }
+}
+
+// ========== GAME LOOP ==========
+function gameLoop(){
+  if(!gs||!gs.running){ return; }
+  update();
+  render();
+  animFrame = requestAnimationFrame(gameLoop);
+}
+
+function update(){
+  const p=gs.player, e=gs.enemy;
+  const bw=gs.bw, bh=gs.bh;
+
+  // Difficulty
+  gs.diffTimer++;
+  if(gs.diffTimer%600===0){
+    gs.difficulty = Math.min(gs.difficulty+1, 8);
+    gs.attackInterval = Math.max(50, 120-gs.difficulty*10);
+    setMsg(`Складність зростає! Рівень ${gs.difficulty+1}`);
+  }
+
+  // Move player
+  if(gs.joystick.active || gs.joystick.dx!==0 || gs.joystick.dy!==0){
+    const spd=4;
+    const nx=p.x+gs.joystick.dx*spd;
+    const ny=p.y+gs.joystick.dy*spd;
+    if(nx>=p.r && nx<=bw-p.r) p.x=nx;
+    if(ny>=p.r && ny<=bh-p.r) p.y=ny;
+  }
+
+  // Enemy float
+  e.floatT+=0.04;
+  e.y = bh*0.18 + Math.sin(e.floatT)*10;
+
+  // Enemy attack timer
+  gs.attackTimer++;
+  if(gs.attackTimer>=gs.attackInterval){
+    gs.attackTimer=0;
+    triggerEnemyAttack();
+  }
+
+  // Projectiles
+  gs.projectiles = gs.projectiles.filter(pr=>{
+    pr.x+=pr.vx; pr.y+=pr.vy; pr.lifetime--;
+    // Bounce
+    if(pr.bounces!==undefined){
+      if(pr.x<pr.r||pr.x>bw-pr.r){ pr.vx*=-1; pr.bounces--; }
+      if(pr.y<pr.r||pr.y>bh-pr.r){ pr.vy*=-1; pr.bounces--; }
+      if(pr.bounces<=0) return false;
+    }
+    if(pr.lifetime<=0) return true; // keep but faded
+    return true;
+  });
+  gs.projectiles = gs.projectiles.filter(pr=>pr.lifetime>-20);
+
+  // Player bullets
+  gs.playerBullets = gs.playerBullets.filter(b=>{
+    b.x+=b.vx; b.y+=b.vy; b.lifetime--;
+    if(b.lifetime<=0) return false;
+    // Hit enemy
+    const dx=b.x-e.x, dy=b.y-e.y;
+    if(Math.sqrt(dx*dx+dy*dy)<b.r+e.r){
+      e.hp-=b.dmg;
+      e.hitFlash=15;
+      gs.score+=10;
+      spawnParticles(e.x,e.y,e.color,6);
+      updateHUD();
+      if(e.hp<=0){ endGame(true); }
+      return false;
+    }
+    return true;
+  });
+
+  // Check hits on player
+  if(p.invincible>0) p.invincible--;
+  if(p.invincible===0){
+    for(const pr of gs.projectiles){
+      if(pr.lifetime<=0) continue;
+      const dx=pr.x-p.x, dy=pr.y-p.y;
+      if(Math.sqrt(dx*dx+dy*dy)<pr.r+p.r-5){
+        p.hp-=12;
+        p.invincible=45;
+        p.flashTimer=20;
+        sndHit();
+        spawnParticles(p.x,p.y,'#ff4444',8);
+        updateHUD();
+        canvas.closest('#battle-area').classList.add('flash-red');
+        setTimeout(()=>canvas.closest('#battle-area').classList.remove('flash-red'),300);
+        if(p.hp<=0){ endGame(false); }
+        break;
+      }
+    }
+  }
+  if(p.flashTimer>0) p.flashTimer--;
+  if(e.hitFlash>0) e.hitFlash--;
+
+  // Particles
+  gs.particles=gs.particles.filter(pt=>{
+    pt.x+=pt.vx; pt.y+=pt.vy; pt.vy+=0.15; pt.life--;
+    return pt.life>0;
+  });
+}
+
+function triggerEnemyAttack(){
+  const e=gs.enemy;
+  const hero=CHARS[gs.enemyIdx];
+  const phase=gs.attackPhase % 3;
+  gs.attackPhase++;
+
+  if(phase===0){
+    hero.spawnAttack(gs);
+  } else if(phase===1){
+    hero.spawnSpecial(gs);
+  } else {
+    // Extra random
+    if(gs.difficulty>=2){
+      setTimeout(()=>hero.spawnAttack(gs), 400);
+    }
+    hero.spawnAttack(gs);
+  }
+}
+
+// ========== RENDER ==========
+function render(){
+  const p=gs.player, e=gs.enemy;
+  ctx.clearRect(0,0,gs.bw,gs.bh);
+
+  // BG - Undertale style
+  ctx.fillStyle='#0a0a0a';
+  ctx.fillRect(0,0,gs.bw,gs.bh);
+
+  // Battle box border
+  ctx.strokeStyle='#ffffff';
+  ctx.lineWidth=3;
+  ctx.strokeRect(8,8,gs.bw-16,gs.bh-16);
+
+  // Grid dots
+  ctx.fillStyle='#1a1a1a';
+  for(let x=20;x<gs.bw-10;x+=30){
+    for(let y=20;y<gs.bh-10;y+=30){
+      ctx.beginPath(); ctx.arc(x,y,1.5,0,Math.PI*2); ctx.fill();
+    }
+  }
+
+  // Particles
+  for(const pt of gs.particles){
+    const alpha=pt.life/pt.maxLife;
+    ctx.globalAlpha=alpha;
+    ctx.fillStyle=pt.color;
+    ctx.beginPath(); ctx.arc(pt.x,pt.y,pt.r*alpha,0,Math.PI*2); ctx.fill();
+  }
+  ctx.globalAlpha=1;
+
+  // Enemy
+  drawEntity(e, e.hitFlash>0);
+
+  // Projectiles
+  for(const pr of gs.projectiles){
+    const alpha=Math.min(1,pr.lifetime/20);
+    ctx.globalAlpha=alpha>0?alpha:0;
+    ctx.font=`${pr.r*1.8}px serif`;
+    ctx.textAlign='center';
+    ctx.textBaseline='middle';
+    ctx.fillText(pr.emoji,pr.x,pr.y);
+    ctx.globalAlpha=1;
+  }
+
+  // Player bullets
+  for(const b of gs.playerBullets){
+    ctx.globalAlpha=b.lifetime/b.lifetime;
+    ctx.font=`${b.r*2}px serif`;
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(b.emoji,b.x,b.y);
+    ctx.globalAlpha=1;
+  }
+
+  // Player
+  if(p.invincible>0 && Math.floor(p.invincible/5)%2===0){
+    ctx.globalAlpha=0.4;
+  }
+  drawEntity(p, p.flashTimer>0);
+  ctx.globalAlpha=1;
+
+  // HP ring around player
+  ctx.strokeStyle=p.hp>50?'#44ff88':p.hp>25?'#ffaa00':'#ff4444';
+  ctx.lineWidth=2;
+  ctx.globalAlpha=0.5;
+  ctx.beginPath();
+  ctx.arc(p.x,p.y,p.r+4, -Math.PI/2, -Math.PI/2+(p.hp/p.maxHp)*Math.PI*2);
+  ctx.stroke();
+  ctx.globalAlpha=1;
+}
+
+function drawEntity(ent, flash){
+  if(flash){
+    ctx.save();
+    ctx.shadowColor='#fff';
+    ctx.shadowBlur=20;
+  }
+  const img=getImg(ent.img);
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(ent.x,ent.y,ent.r,0,Math.PI*2);
+  ctx.clip();
+  if(img.complete && img.naturalWidth>0){
+    ctx.drawImage(img,ent.x-ent.r,ent.y-ent.r,ent.r*2,ent.r*2);
+  } else {
+    ctx.fillStyle=ent.color;
+    ctx.fill();
+    ctx.fillStyle='#fff';
+    ctx.font=`${ent.r}px serif`;
+    ctx.textAlign='center';
+    ctx.textBaseline='middle';
+    ctx.fillText(ent.color===gs.player.color?'😺':'👾',ent.x,ent.y);
+  }
+  ctx.restore();
+  // Border
+  ctx.beginPath();
+  ctx.arc(ent.x,ent.y,ent.r,0,Math.PI*2);
+  ctx.strokeStyle=flash?'#fff':ent.color;
+  ctx.lineWidth=3;
+  ctx.stroke();
+  if(flash) ctx.restore();
+}
+
+// ========== END GAME ==========
+function endGame(won){
+  stopMusic();
+  gs.running=false;
+  gs.gameOver=true;
+  const overlay=document.getElementById('overlay');
+  const title=document.getElementById('overlay-title');
+  const sub=document.getElementById('overlay-sub');
+  title.textContent=won?'ПЕРЕМОГА!':'GAME OVER';
+  title.style.color=won?'#44ff88':'#ff4444';
+  sub.textContent=won
+    ?`Ти переміг ${CHARS[gs.enemyIdx].name}!\nОчки: ${gs.score}`
+    :`${CHARS[gs.heroIdx].name} переміг...\nОчки: ${gs.score}`;
+  overlay.classList.add('active');
+  won?sndWin():sndLose();
+}
+
+function setMsg(txt){ document.getElementById('action-box').textContent=txt; }
+
+// ========== JOYSTICK ==========
+const joystickArea=document.getElementById('joystick-area');
+const joystickKnob=document.getElementById('joystick-knob');
+const JMAX=30;
+let joystickTouch=null;
+let joystickOrigin={x:0,y:0};
+
+joystickArea.addEventListener('touchstart',e=>{
+  e.preventDefault();
+  resumeAudio();
+  if(joystickTouch===null){
+    const t=e.changedTouches[0];
+    joystickTouch=t.identifier;
+    const rect=joystickArea.getBoundingClientRect();
+    joystickOrigin={x:rect.left+rect.width/2,y:rect.top+rect.height/2};
+    updateJoystick(t.clientX,t.clientY);
+  }
+},{passive:false});
+
+document.addEventListener('touchmove',e=>{
+  if(joystickTouch===null) return;
+  for(const t of e.changedTouches){
+    if(t.identifier===joystickTouch){
+      updateJoystick(t.clientX,t.clientY);
+      if(gs&&gs.running) sndMove();
+    }
+  }
+},{passive:false});
+
+document.addEventListener('touchend',e=>{
+  for(const t of e.changedTouches){
+    if(t.identifier===joystickTouch){
+      joystickTouch=null;
+      if(gs){ gs.joystick.dx=0; gs.joystick.dy=0; gs.joystick.active=false; }
+      joystickKnob.style.transform='translate(0,0)';
+    }
+  }
+});
+
+function updateJoystick(cx,cy){
+  const dx=cx-joystickOrigin.x;
+  const dy=cy-joystickOrigin.y;
+  const dist=Math.sqrt(dx*dx+dy*dy);
+  const clamped=Math.min(dist,JMAX);
+  const angle=Math.atan2(dy,dx);
+  const kx=Math.cos(angle)*clamped;
+  const ky=Math.sin(angle)*clamped;
+  joystickKnob.style.transform=`translate(${kx}px,${ky}px)`;
+  if(gs){ gs.joystick.dx=kx/JMAX; gs.joystick.dy=ky/JMAX; gs.joystick.active=true; }
+}
+
+// Keyboard
+const keys={};
+document.addEventListener('keydown',e=>{
+  keys[e.key]=true;
+  resumeAudio();
+});
+document.addEventListener('keyup',e=>{ keys[e.key]=false; });
+
+// Keyboard movement interval
+setInterval(()=>{
+  if(!gs||!gs.running) return;
+  let dx=0,dy=0;
+  if(keys['ArrowLeft']||keys['a']) dx=-1;
+  if(keys['ArrowRight']||keys['d']) dx=1;
+  if(keys['ArrowUp']||keys['w']) dy=-1;
+  if(keys['ArrowDown']||keys['s']) dy=1;
+  if(dx!==0||dy!==0){
+    const len=Math.sqrt(dx*dx+dy*dy);
+    gs.joystick.dx=dx/len; gs.joystick.dy=dy/len; gs.joystick.active=true;
+  } else {
+    if(!gs.joystick.active){ gs.joystick.dx=0; gs.joystick.dy=0; }
+  }
+},16);
+
+// ========== ATTACK BUTTONS ==========
+document.getElementById('btn-attack').addEventListener('touchstart',e=>{
+  e.preventDefault(); resumeAudio();
+  if(gs&&gs.running) spawnPlayerAttack(gs,false);
+});
+document.getElementById('btn-attack').addEventListener('click',()=>{
+  resumeAudio();
+  if(gs&&gs.running) spawnPlayerAttack(gs,false);
+});
+document.getElementById('btn-special').addEventListener('touchstart',e=>{
+  e.preventDefault(); resumeAudio();
+  if(gs&&gs.running) spawnPlayerAttack(gs,true);
+});
+document.getElementById('btn-special').addEventListener('click',()=>{
+  resumeAudio();
+  if(gs&&gs.running) spawnPlayerAttack(gs,true);
+});
+
+// Space/Z keys
+document.addEventListener('keydown',e=>{
+  if(!gs||!gs.running) return;
+  if(e.key===' '||e.key==='z'||e.key==='Z'){
+    spawnPlayerAttack(gs,false);
+  }
+  if(e.key==='x'||e.key==='X'){
+    spawnPlayerAttack(gs,true);
+  }
+});
+
+// ========== RESTART / MENU ==========
+document.getElementById('btn-restart').addEventListener('click',()=>{
+  resumeAudio();
+  if(animFrame) cancelAnimationFrame(animFrame);
+  gs=null;
+  screenBattle.style.display='none';
+  screenSelect.style.display='flex';
+  selectedHeroIdx=null;
+  selectInstruction.textContent='Оберіть ГЕРОЯ';
+  buildSelectScreen('hero');
+  stopMusic();
+});
+document.getElementById('btn-overlay-restart').addEventListener('click',()=>{
+  resumeAudio();
+  startBattle(gs.heroIdx,gs.enemyIdx);
+});
+
+resizeCanvas();
+</script>
+</body>
+</html>
