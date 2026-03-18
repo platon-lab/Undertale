@@ -396,6 +396,13 @@ const CHARS = [
     color: '#ff88ff',
     spawnAttack(gs){ spawnBouncingBall(gs, gs.enemy); },
     spawnSpecial(gs){ for(let i=0;i<4;i++) setTimeout(()=>spawnBouncingBall(gs,gs.enemy),i*200); }
+  },
+  {
+    id: 'bark', name: 'Bark', img: 'Bark.png',
+    attacks: ['⚽ Кульки'],
+    color: '#ff88ff',
+    spawnAttack(gs){ spawnBouncingBall(gs, gs.enemy); },
+    spawnSpecial(gs){ for(let i=0;i<4;i++) setTimeout(()=>spawnBouncingBall(gs,gs.enemy),i*200); }
   }
 ];
 
@@ -508,7 +515,7 @@ function spawnProjectile(gs, owner, type, ox, oy){
     tito_ice:'🍦', tito_bone:'🦴',
     smartik_cheese:'🧀', smartik_pate:'🥩',
     junior_food:'🐾', fil_food:'🐾',
-    milka_ball:'⚽'
+    milka_ball:'⚽', bark_sausage:'🌭',
   };
   gs.projectiles.push({
     x:ox, y:oy, vx:Math.cos(a)*speed, vy:Math.sin(a)*speed,
